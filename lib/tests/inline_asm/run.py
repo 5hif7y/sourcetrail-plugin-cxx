@@ -76,8 +76,10 @@ def run_case(cli, work, name, case):
     out = subprocess.run([cli, "--refresh=all", project], capture_output=True, text=True, errors="replace")
     log = out.stdout + out.stderr
     problems = []
-    if out.returncode != 0:
-        problems.append(f"sourcetrail_cli exited with {out.returncode}")
+    # sourcetrail_cli exits with 3 when the indexer reported errors (doc 50), 0 without them.
+    expected_code = 3 if expected else 0
+    if out.returncode != expected_code:
+        problems.append(f"sourcetrail_cli exited with {out.returncode}, expected {expected_code}")
     if "crashed translation unit" in log:
         problems.append("the indexer crashed")
     db = sqlite3.connect(os.path.join(project_dir, "inline_asm.srctrldb"))
