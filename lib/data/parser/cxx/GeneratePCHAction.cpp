@@ -1,5 +1,6 @@
 #include "GeneratePCHAction.h"
 
+#include <clang/Basic/Version.h>
 #include <clang/Frontend/CompilerInstance.h>
 #include <clang/Frontend/MultiplexConsumer.h>
 #include <clang/Lex/PreprocessorOptions.h>
@@ -47,7 +48,13 @@ std::unique_ptr<clang::ASTConsumer> GeneratePCHAction::CreateASTConsumer(
 		FrontendOpts.ModuleFileExtensions,
 		true,	 // always allow errors in the PCH
 		FrontendOpts.IncludeTimestamps,
-		+CI.getLangOpts().CacheGeneratedPCH));
+		FrontendOpts.BuildingImplicitModule
+#if CLANG_VERSION_MAJOR < 23
+		// Clang 23 removed LangOptions::CacheGeneratedPCH and the
+		// ShouldCacheASTInMemory parameter it was passed to.
+		, +CI.getLangOpts().CacheGeneratedPCH
+#endif
+		));
 	Consumers.push_back(CI.getPCHContainerWriter().CreatePCHContainerGenerator(
 		CI, InFile.str(), OutputFile, std::move(OS), Buffer));
 
